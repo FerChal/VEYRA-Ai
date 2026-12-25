@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -5,7 +7,7 @@ plugins {
 }
 
 val secretsFile = rootProject.file("secrets.properties")
-val secrets = java.util.Properties().apply {
+val secrets = Properties().apply {
     if (secretsFile.exists()) {
         secretsFile.inputStream().use { load(it) }
     }
