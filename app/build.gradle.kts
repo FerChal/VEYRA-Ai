@@ -4,6 +4,18 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val secretsFile = rootProject.file("secrets.properties")
+val secrets = java.util.Properties().apply {
+    if (secretsFile.exists()) {
+        secretsFile.inputStream().use { load(it) }
+    }
+}
+
+val geminiApiKey = secrets.getProperty("GEMINI_API_KEY")
+    ?: providers.gradleProperty("GEMINI_API_KEY")
+        .orElse(providers.environmentVariable("GEMINI_API_KEY"))
+        .getOrElse("")
+
 android {
     namespace = "com.veyra.ai"
     compileSdk = 35
@@ -14,10 +26,12 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "GEMINI_API_KEY", "\"$geminiApiKey\"")
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {

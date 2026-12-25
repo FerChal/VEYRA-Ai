@@ -1,7 +1,6 @@
 package com.veyra.ai
 
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
@@ -36,6 +35,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.veyra.ai.ui.ChatScreen
+import com.veyra.ai.ui.ChatMessage
+import com.veyra.ai.data.remote.GeminiApi
+import kotlinx.coroutines.launch
 
 private val Background = Color(0xFF080B14)
 private val GlassWhite = Color(0xFFFFFFFF)
@@ -57,17 +60,70 @@ class MainActivity : ComponentActivity() {
                     primary = Accent
                 )
             ) {
-                VeyraHome(
-                    onSend = {
-                        Toast.makeText(
-                            this,
-                            "اتصال هوش مصنوعی در مرحله بعد فعال می‌شود",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                )
+                VeyraApp()
             }
         }
+    }
+}
+
+@Composable
+private fun VeyraApp() {
+    var showChat by remember { mutableStateOf(false) }
+    var messages by remember { mutableStateOf(emptyList<ChatMessage>()) }
+    var isLoading by remember { mutableStateOf(false) }
+
+    val scope = rememberCoroutineScope()
+
+    val sendMessage: (String) -> Unit = { text ->
+        if (text.isNotBlank() && !isLoading) {
+            val conversation = messages + ChatMessage(
+                id = System.nanoTime().toString(),
+                text = text,
+                isUser = true
+            )
+
+            messages = conversation
+            isLoading = true
+
+            scope.launch {
+                try {
+                    val answer = GeminiApi.sendMessage(conversation)
+
+                    messages = messages + ChatMessage(
+                        id = System.nanoTime().toString(),
+                        text = answer,
+                        isUser = false
+                    )
+                } catch (e: Exception) {
+                    messages = messages + ChatMessage(
+                        id = System.nanoTime().toString(),
+                        text = "خطا در دریافت پاسخ: ${e.message ?: "ارتباط برقرار نشد."}",
+                        isUser = false
+                    )
+                } finally {
+                    isLoading = false
+                }
+            }
+        }
+    }
+
+    if (showChat) {
+        ChatScreen(
+            messages = messages,
+            isLoading = isLoading,
+            onSend = sendMessage,
+            onBack = { showChat = false },
+            onNewChat = {
+                if (!isLoading) messages = emptyList()
+            }
+        )
+    } else {
+        VeyraHome(
+            onSend = { text ->
+                showChat = true
+                sendMessage(text)
+            }
+        )
     }
 }
 
